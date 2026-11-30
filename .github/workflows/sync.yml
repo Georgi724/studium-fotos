@@ -1,0 +1,28 @@
+name: Tafelfotos holen
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 21 * * *'   # täglich ca. 22:17 Uhr
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fotos aus Supabase laden
+        env:
+          SUPABASE_URL: https://dzmwhyzqtonyaznwehzv.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 sync.py
+      - name: Commit
+        run: |
+          git config user.name "foto-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add fotos
+          if git diff --cached --quiet; then echo "nichts Neues"; else git commit -m "Tafelfotos $(date +%F)" && git push; fi
+      - name: In Supabase aufräumen
+        env:
+          SUPABASE_URL: https://dzmwhyzqtonyaznwehzv.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python3 finish.py
